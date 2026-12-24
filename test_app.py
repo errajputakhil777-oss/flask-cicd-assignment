@@ -105,3 +105,78 @@ def test_health_endpoint():
 
         assert response.status_code == 200
         assert response.get_json() == {"status": "healthy"}
+
+# Negative test cases
+
+def test_add_student_missing_fields(client):
+    """Reject incomplete student details."""
+    response = client.post("/add", data={
+        "name": "Incomplete Student"
+    })
+
+    assert response.status_code == 400
+    assert mongo.db.students.count_documents({}) == 1
+
+
+def test_add_student_empty_fields(client):
+    """Reject empty student details."""
+    response = client.post("/add", data={
+        "name": "",
+        "email": "",
+        "course": ""
+    })
+
+    assert response.status_code == 400
+    assert mongo.db.students.count_documents({}) == 1
+
+
+def test_update_invalid_student_id(client):
+    """Reject an invalid MongoDB ObjectId."""
+    response = client.get("/update/invalid-id")
+
+    assert response.status_code == 400
+
+
+def test_update_nonexistent_student(client):
+    """Return 404 for a student that does not exist."""
+    response = client.get("/update/000000000000000000000000")
+
+    assert response.status_code == 404
+
+
+def test_update_missing_fields(client):
+    """Reject incomplete student updates."""
+    response = client.post(
+        "/update/66fddff25f4b5f6a0a123456",
+        data={"name": "Changed Name"}
+    )
+
+    assert response.status_code == 400
+
+    student = mongo.db.students.find_one({
+        "_id": ObjectId("66fddff25f4b5f6a0a123456")
+    })
+
+    assert student["name"] == "Test Student"
+
+
+def test_delete_invalid_student_id(client):
+    """Reject deletion using an invalid ID."""
+    response = client.get("/delete/invalid-id")
+
+    assert response.status_code == 400
+    assert mongo.db.students.count_documents({}) == 1
+
+
+def test_delete_nonexistent_student(client):
+    """Return 404 when deleting a nonexistent student."""
+    response = client.get("/delete/000000000000000000000000")
+
+    assert response.status_code == 404
+
+
+def test_invalid_route(client):
+    """Return 404 for an unknown application route."""
+    response = client.get("/invalid-page")
+
+    assert response.status_code == 404
