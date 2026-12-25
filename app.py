@@ -2,7 +2,9 @@
 from flask import Flask, render_template, request, redirect, url_for, abort
 from flask_pymongo import PyMongo
 from bson.objectid import ObjectId
+from pymongo.errors import PyMongoError
 from dotenv import load_dotenv
+import pymongo
 import os
 
 # Load environment variables
@@ -16,8 +18,10 @@ app.config["MONGO_URI"] = os.getenv(
     "mongodb://localhost:27017/studentdb"
 )
 
+# Flask secret key
 app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
 
+# Initialize MongoDB
 mongo = PyMongo(app)
 
 
@@ -111,12 +115,29 @@ def delete_student(student_id):
     return redirect(url_for("index"))
 
 
-# Health endpoint
+# Health endpoint - verify Flask and MongoDB connectivity
 @app.route("/health", methods=["GET"])
 def health():
-    return {"status": "healthy"}, 200
+    try:
+        # Verify MongoDB connectivity with a bounded timeout
+        with pymongo.timeout(3):
+            mongo.cx.admin.command("ping")
+
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }, 200
+
+    except PyMongoError:
+        app.logger.warning("MongoDB health check failed")
+
+        return {
+            "status": "unhealthy",
+            "database": "disconnected"
+        }, 503
 
 
+# Start Flask application
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",

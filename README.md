@@ -1,12 +1,12 @@
-
+﻿
 # Flask CI/CD Pipeline on AWS
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Flask](https://img.shields.io/badge/Flask-Web%20Application-black)
 ![Docker](https://img.shields.io/badge/Docker-Containerization-blue)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-orange)
-![Tests](https://img.shields.io/badge/Tests-13%20Passed-brightgreen)
-![CI/CD](https://img.shields.io/badge/CI%2FCD-Verified-brightgreen)
+![Tests](https://img.shields.io/badge/Local%20Tests-14%20Passed-brightgreen)
+![CI/CD](https://img.shields.io/badge/AWS%20CI%2FCD-Previously%20Verified-brightgreen)
 
 ## 1. Project Overview
 
@@ -55,7 +55,7 @@ failed pipeline executions.
 flowchart TD
     A[Developer Push to Main] --> B[GitHub Actions]
     B --> C[Install Dependencies]
-    C --> D[Run 13 Pytest Tests]
+    C --> D[Run Pytest Tests]
     D --> E{Tests Passed?}
     E -->|Yes| F[Build SHA Tagged Docker Image]
     E -->|No| M[Send Failure Email]
@@ -194,13 +194,13 @@ http://localhost:8000/health
 Expected health response:
 
 ```json
-{"status": "healthy"}
+{"status": "healthy", "database": "connected"}
 ```
 
 ## 8. Automated Testing
 
-The application includes 13 automated tests consisting of
-five positive scenarios and eight negative scenarios.
+The updated application includes 14 automated tests consisting of
+five positive scenarios and nine negative scenarios, including simulated MongoDB failure.
 
 ### Positive Test Cases
 
@@ -243,7 +243,7 @@ test database is removed after execution.
 
 | Environment | Python Version | Result |
 |---|---|---|
-| Local Windows | 3.14.2 | 13 passed |
+| Local Windows | 3.14.2 | 14 passed in 2.41 seconds |
 | GitHub Actions Linux | 3.12.16 | 13 passed |
 
 GitHub Actions test execution time: 0.44 seconds in run #5.
@@ -410,7 +410,7 @@ documentation from the Docker build context.
 - Configure Python 3.12.
 - Start a MongoDB service container.
 - Install application dependencies.
-- Execute all 13 Pytest tests.
+- Execute all 14 Pytest tests.
 - Stop downstream deployment jobs if testing fails.
 
 ### Stage 2: Docker Build
@@ -538,7 +538,7 @@ the HTTP checks.
 Expected health response:
 
 ```json
-{"status": "healthy"}
+{"status": "healthy", "database": "connected"}
 ```
 
 ## 15. Email Notifications
@@ -686,7 +686,7 @@ Screenshots were collected across multiple pipeline runs.
 
 ## 19. Triggering the Pipeline
 
-The pipeline automatically executes whenever changes are
+When enabled, the pipeline automatically executes whenever changes are
 pushed to the main branch.
 
 It can also be triggered manually:
@@ -722,7 +722,7 @@ Current limitations include:
 - Flask uses its development server.
 - The application does not implement user authentication.
 - Student deletion currently uses an HTTP GET route.
-- The health endpoint provides basic liveness verification.
+- The health endpoint verifies MongoDB connectivity with a three-second timeout.
 - Production-grade TLS and database authentication are not configured.
 - The default Flask secret key is intended for development only.
 - Automated tests verify application scenarios but do not
@@ -746,7 +746,7 @@ Future improvements:
 |---|---|
 | Flask application | Verified |
 | Dockerfile | Verified |
-| Positive and negative tests | 13 passed |
+| Positive and negative tests | 14 passed locally |
 | Amazon ECR image push | Verified |
 | Git commit SHA image tagging | Verified |
 | EC2 container replacement | Verified |
@@ -770,3 +770,213 @@ Project: Automated Flask CI/CD Pipeline on AWS
 
 GitHub:
 https://github.com/errajputakhil777-oss
+
+
+---
+
+## 24. Final Application Improvements - December 25, 2026
+
+The application was improved after the original successful AWS CI/CD demonstration.
+
+### Improvements Implemented
+
+- Added `.env.example` for environment configuration.
+- Improved `.gitignore` to protect credentials and private keys.
+- Improved `.dockerignore` to exclude sensitive and unnecessary files.
+- Added MongoDB connectivity verification to `/health`.
+- Implemented a three-second MongoDB health check timeout.
+- Added database exception handling and warning logging.
+- Added an automated MongoDB connection failure test.
+- Successfully executed all 14 automated tests locally.
+- Built and verified an updated Docker image.
+- Manually verified all student CRUD operations.
+
+### Environment Configuration
+
+Copy `.env.example` to `.env` and configure the required values.
+
+```dotenv
+MONGO_URI=mongodb://localhost:27017/studentdb
+SECRET_KEY=replace-with-your-secret-key
+```
+
+Generate a secure Flask secret key using:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Never commit the actual `.env` file or private credentials.
+
+### Improved MongoDB Health Endpoint
+
+The `/health` endpoint now verifies MongoDB connectivity using a database ping operation.
+
+| Database Condition | HTTP Status |
+|---|---|
+| MongoDB connected | 200 OK |
+| MongoDB unavailable | 503 Service Unavailable |
+
+Successful response:
+
+```json
+{
+    "status": "healthy",
+    "database": "connected"
+}
+```
+
+Failure response:
+
+```json
+{
+    "status": "unhealthy",
+    "database": "disconnected"
+}
+```
+
+The database failure scenario was verified using Pytest monkeypatching.
+
+### Updated Automated Test Results
+
+| Metric | Result |
+|---|---|
+| Total tests | 14 |
+| Passed | 14 |
+| Failed | 0 |
+| Test pass rate | 100% |
+| Execution time | 2.41 seconds |
+| Local Python version | 3.14.2 |
+| PyMongo version | 4.20.3 |
+
+The test pass rate does not represent measured code coverage.
+
+### Local Docker Verification
+
+Build the updated application:
+
+```bash
+docker build -t flask-cicd-app:local-v3 .
+```
+
+Run the application using MongoDB hosted on the local Windows machine:
+
+```bash
+docker run -d --name flask-local-v3 --restart unless-stopped -p 127.0.0.1:8000:8000 -e MONGO_URI=mongodb://host.docker.internal:27017/studentdb flask-cicd-app:local-v3
+```
+
+Verify the container:
+
+```bash
+docker ps
+```
+
+Verify the application health:
+
+```bash
+curl http://localhost:8000/health
+```
+
+On Windows PowerShell, use `curl.exe` if necessary.
+
+### Local Docker Results
+
+| Component | Result |
+|---|---|
+| Docker image build | Successful |
+| Docker image tag | local-v3 |
+| Python container version | 3.12.16 |
+| Flask application | Running |
+| MongoDB connectivity | Connected |
+| Health endpoint | HTTP 200 |
+| Create student | Verified |
+| Read student records | Verified |
+| Update student | Verified |
+| Delete student | Verified |
+
+## 25. Additional Local Verification Evidence
+
+### 25.1 All 14 Automated Tests Passed
+
+![Updated Pytest Results](screenshots/12-updated-pytest-14-tests-passed.png)
+
+### 25.2 Docker MongoDB Health Verification
+
+![MongoDB Health Check](screenshots/13-docker-mongodb-health-check-success.png)
+
+### 25.3 Local Docker Application
+
+![Local Docker Application](screenshots/14-local-docker-application-working.png)
+
+### 25.4 Update Student Form
+
+![Update Student](screenshots/15-local-docker-update-student.png)
+
+### 25.5 Updated Student Record
+
+![Updated Student Record](screenshots/16-local-docker-updated-student-record.png)
+
+### 25.6 Student Deletion Verification
+
+![Delete Student](screenshots/17-local-docker-delete-student-success.png)
+
+## 26. AWS Resource Cleanup and Verification Status
+
+The original AWS CI/CD pipeline was successfully demonstrated before the latest local application improvements.
+
+The last fully successful AWS application pipeline was run #5.
+
+- Commit: 8bd6ebe
+- Automated tests: 13 passed
+- Successful jobs: 5 out of 5
+- Pipeline duration: 2 minutes 13 seconds
+
+A subsequent documentation-triggered pipeline run #6 failed during the EC2 deployment stage. Its root cause was not confirmed.
+
+After collecting the assignment evidence:
+
+- The Amazon EC2 instance was terminated.
+- The Amazon ECR repository was deleted.
+- The GitHub Actions workflow was manually disabled.
+- The latest application improvements were verified locally.
+
+The latest 14-test version has not been deployed to AWS.
+
+Before running the complete CI/CD pipeline again, AWS infrastructure must be provisioned, deployment configuration updated and the GitHub Actions workflow enabled.
+
+## 27. Assignment Implementation Differences
+
+The implementation differs from the assignment reference guide in the following areas:
+
+| Reference Requirement | Project Implementation |
+|---|---|
+| Application port 5000 | Port 8000 |
+| SSH deployment | AWS Systems Manager |
+| Forked repository | Separate assignment repository |
+| Existing application logic unchanged | Additional input validation |
+
+AWS Systems Manager was selected to avoid SSH private key management and reduce administrative port exposure.
+
+These differences should be reviewed with the assignment mentor.
+
+## 28. Final Project Summary
+
+| Component | Verification Status |
+|---|---|
+| Original AWS CI/CD pipeline | Successfully demonstrated |
+| Amazon ECR image push | Previously verified |
+| EC2 container replacement | Previously verified |
+| GitHub OIDC authentication | Previously verified |
+| Success and failure notifications | Previously verified |
+| Intentional pipeline failure | Previously verified |
+| Updated MongoDB health endpoint | Locally verified |
+| Automated tests | 14 of 14 passed locally |
+| Local Docker deployment | Verified |
+| Manual CRUD operations | Verified |
+| Environment configuration | Completed |
+| Git and Docker security | Improved |
+| Screenshot evidence | 18 screenshots |
+| AWS infrastructure | Removed |
+| GitHub Actions workflow | Disabled |
+
+This project demonstrates practical experience with automated testing, containerization, AWS infrastructure, CI/CD automation, secure cloud authentication, deployment verification and failure handling.

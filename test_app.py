@@ -7,6 +7,7 @@ os.environ["MONGO_URI"] = "mongodb://localhost:27017/test_student_db"
 
 from app import app, mongo
 from bson.objectid import ObjectId
+from pymongo.errors import ConnectionFailure
 
 
 @pytest.fixture
@@ -34,6 +35,10 @@ def client():
     with app.app_context():
         mongo.cx.drop_database("test_student_db")
 
+
+# ==========================================
+# Positive test cases
+# ==========================================
 
 def test_home_page(client):
     """Test if the home page loads correctly."""
@@ -98,15 +103,49 @@ def test_delete_student(client):
     assert b"Temp User" not in response.data
 
 
+# ==========================================
+# Health check test cases
+# ==========================================
+
 def test_health_endpoint():
-    """Verify the application health endpoint."""
+    """Verify health when MongoDB is connected."""
+
     with app.test_client() as client:
         response = client.get("/health")
 
         assert response.status_code == 200
-        assert response.get_json() == {"status": "healthy"}
+        assert response.get_json() == {
+            "status": "healthy",
+            "database": "connected"
+        }
 
+
+def test_health_endpoint_database_failure(monkeypatch):
+    """Verify health when MongoDB is unavailable."""
+
+    # Simulate MongoDB connection failure
+    def mock_command(*args, **kwargs):
+        raise ConnectionFailure("Simulated MongoDB failure")
+
+    monkeypatch.setattr(
+        type(mongo.cx.admin),
+        "command",
+        mock_command
+    )
+
+    with app.test_client() as client:
+        response = client.get("/health")
+
+        assert response.status_code == 503
+        assert response.get_json() == {
+            "status": "unhealthy",
+            "database": "disconnected"
+        }
+
+
+# ==========================================
 # Negative test cases
+# ==========================================
 
 def test_add_student_missing_fields(client):
     """Reject incomplete student details."""
