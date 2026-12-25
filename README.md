@@ -944,20 +944,23 @@ The latest 14-test version has not been deployed to AWS.
 
 Before running the complete CI/CD pipeline again, AWS infrastructure must be provisioned, deployment configuration updated and the GitHub Actions workflow enabled.
 
-## 27. Assignment Implementation Differences
+## 27. Implementation and Security Decisions
 
-The implementation differs from the assignment reference guide in the following areas:
+- AWS Systems Manager is used for remote deployment instead
+  of SSH, avoiding SSH private key management and reducing
+  administrative port exposure.
 
-| Reference Requirement | Project Implementation |
-|---|---|
-| Application port 5000 | Port 8000 |
-| SSH deployment | AWS Systems Manager |
-| Forked repository | Separate assignment repository |
-| Existing application logic unchanged | Additional input validation |
+- GitHub OIDC provides temporary AWS credentials without
+  storing permanent AWS access keys.
 
-AWS Systems Manager was selected to avoid SSH private key management and reduce administrative port exposure.
+- The application runs on port 8000 instead of port 5000.
 
-These differences should be reviewed with the assignment mentor.
+- A dedicated assignment repository is used instead of
+  a direct fork of the reference repository.
+
+- Additional input validation improves application reliability and error handling.
+
+- MongoDB connectivity verification ensures that application health checks include database availability.
 
 ## 28. Final Project Summary
 
